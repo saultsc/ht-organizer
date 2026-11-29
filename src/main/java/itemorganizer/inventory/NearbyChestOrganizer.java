@@ -65,15 +65,14 @@ public final class NearbyChestOrganizer {
       return;
     }
     var world = context.store().getExternalData().getWorld();
-    var start = new Vector3d(transform.getPosition()).add(0, 1.35, 0);
     HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> {
       if (context.ref().isValid()) {
-        world.execute(() -> send(context, start, transfers));
+        world.execute(() -> send(context, transfers));
       }
     }, DELAY_MILLIS, TimeUnit.MILLISECONDS);
   }
 
-  private static void send(InventoryContext context, Vector3d start, List<Transfer> transfers) {
+  private static void send(InventoryContext context, List<Transfer> transfers) {
     if (context.playerRef().getReference() != context.ref()
         || InventoryOperations.locked(context.ref(), context.store())) return;
     var player = context.store().getComponent(context.ref(), Player.getComponentType());
@@ -100,7 +99,11 @@ public final class NearbyChestOrganizer {
       context.playerRef().sendMessage(Message.translation(NO_DESTINATION));
       return;
     }
-    animate(context.store(), start, flights);
+    var transform = context.store().getComponent(context.ref(), TransformComponent.getComponentType());
+    if (transform != null) {
+      var start = new Vector3d(transform.getPosition()).add(0, 1.35, 0);
+      animate(context.store(), start, flights);
+    }
   }
 
   private static void animate(Store<EntityStore> store, Vector3d start, List<Flight> flights) {
