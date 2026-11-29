@@ -1,0 +1,25 @@
+# Gradle cache and build output
+.gradle/
+build/
+
+# Local server files
+run/
+/temp/
+
+# IntelliJ IDEA project files and compiler output
+out/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Eclipse project files
+.classpath
+.project
+.settings/
+
+# Visual Studio Code workspace settings
+.vscode
+
+# Local backup files
+*.bak
