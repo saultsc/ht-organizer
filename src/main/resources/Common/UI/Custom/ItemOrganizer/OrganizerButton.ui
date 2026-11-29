@@ -1,0 +1,23 @@
+$Common = "../Common.ui";
+
+$Common.@Panel {
+  Anchor: (Width: 84, Height: 84, Left: -26, Bottom: 10);
+
+  Button #ItemOrganizerButton {
+    Anchor: (Full: 9);
+    Style: ButtonStyle(
+      Default: (Background: (Color: #202c3b)),
+      Hovered: (Background: (Color: #2a3c50)),
+      Pressed: (Background: (Color: #172230)),
+      Sounds: $Common.@ButtonSounds
+    );
+    TooltipText: "Organizador";
+    TextTooltipStyle: $Common.@DefaultTextTooltipStyle;
+
+    Group {
+      Anchor: (Width: 36, Height: 36);
+      Background: "../Pages/Memories/MemoriesProgress/IconChestActive.png";
+      HitTestVisible: false;
+    }
+  }
+}

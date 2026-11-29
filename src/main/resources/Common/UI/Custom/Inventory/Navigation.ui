@@ -1,0 +1,100 @@
+$C = "../Common.ui";
+$K = "InputBinding.ui";
+
+@NavigationLabelStyle = LabelStyle(HorizontalAlignment: Center, VerticalAlignment: Center, FontName: "Secondary", RenderBold: true, FontSize: 17, TextColor: #7c8b99, RenderUppercase: true);
+@NavigationSelectedLabelStyle = LabelStyle(...@NavigationLabelStyle, TextColor: #ffffff);
+@NavigationDisabledLabelStyle = LabelStyle(...@NavigationLabelStyle, TextColor: #7c8b99(0.4));
+@NavigationButtonStyle = ButtonStyle(
+  Hovered: (Background: "Textures/NavigationItemHovered.png"),
+  Pressed: (Background: (TexturePath: "Textures/NavigationItemHovered.png", Color: #ffffff(0.8))),
+  Sounds: $C.@ButtonSounds
+);
+@NavigationButton = Button {
+  @Text = "";
+  @Binding = "";
+  @HasBinding = true;
+  @LabelStyle = @NavigationLabelStyle;
+  @Disabled = false;
+  @RightPadding = 22;
+
+  Anchor: (Height: 66, Top: 15);
+  LayoutMode: CenterMiddle;
+  Disabled: @Disabled;
+  Style: @NavigationButtonStyle;
+  TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+  Group {
+    Anchor: (Height: 28);
+    Padding: (Left: 29, Right: @RightPadding);
+    LayoutMode: Left;
+    HitTestVisible: false;
+    Label #Name { Style: @LabelStyle; Text: @Text; }
+
+    Group #BindingGroup {
+      Visible: @HasBinding;
+      Anchor: (Left: 15, Height: 28);
+      LayoutMode: Left;
+      $K.@KeyChip #Binding {
+        @Text = @Binding;
+        Anchor: (Height: 28, MinWidth: 32);
+      }
+    }
+  }
+};
+
+Group #InventoryNavigation {
+  Anchor: (Height: 110, Top: 0, Left: -74, Right: -74);
+  Background: (TexturePath: "Textures/NavigationBackground.png", HorizontalBorder: 74, Color: #ffffff(0.95));
+  Padding: (Bottom: 15);
+  Group {
+    Padding: (Horizontal: 74);
+    Group {
+      Anchor: (Width: 1611);
+      Group {
+        Anchor: (Width: 212, Height: 66, Top: 12, Left: -19);
+        Background: "Textures/NavigationItemSelected.png";
+        HitTestVisible: false;
+      }
+      Group #NavigationButtons {
+        Anchor: (Full: 0);
+        LayoutMode: Left;
+        @NavigationButton #NavigationInventoryButton {
+          @Text = %client.gamePageNavigation.buttons.Inventory;
+          @Binding = "TAB";
+          @LabelStyle = @NavigationSelectedLabelStyle;
+          #Name { MaskTexturePath: "Textures/NavigationSelectedLabelGradient.png"; }
+        }
+        @NavigationButton #NavigationMapButton {
+          @Text = %client.gamePageNavigation.buttons.Map;
+          @Binding = "M";
+        }
+        @NavigationButton #NavigationChaptersButton {
+          @Text = %client.gamePageNavigation.buttons.Chapters;
+          @HasBinding = false;
+          @RightPadding = 28;
+        }
+        @NavigationButton #NavigationCreativeButton {
+          @Text = %client.gamePageNavigation.buttons.ContentCreation;
+          @Binding = "B";
+          @LabelStyle = @NavigationDisabledLabelStyle;
+          @Disabled = true;
+          TooltipText: %client.gamePageNavigation.buttons.ContentCreation.disabledTooltip;
+        }
+      }
+    }
+    Group {
+      LayoutMode: Right;
+      Group {
+        LayoutMode: Left;
+        Anchor: (Height: 85, Top: 0, Right: 40);
+        Group {
+          LayoutMode: Middle;
+          Anchor: (Right: 16);
+          Label { Style: (RenderBold: true, FontSize: 18, TextColor: #ffffff(0.8), RenderUppercase: true, HorizontalAlignment: End); Text: %client.gamePageNavigation.earlyAccess; }
+
+          Label #NavigationVersionLabel { Style: (FontSize: 15, TextColor: #7c8b99, HorizontalAlignment: End); Text: ""; }
+        }
+        Group { Background: "Textures/EarlyAccessSign.png"; Anchor: (Width: 31, Height: 50); }
+      }
+    }
+  }
+}
