@@ -57,6 +57,7 @@ public final class NearbyChestOrganizer {
       for (short slot = 0; slot < inventory.getCapacity(); slot++) {
         var stack = inventory.getItemStack(slot);
         if (ItemStack.isEmpty(stack)) continue;
+        if (section == NativeInventorySection.HOTBAR && stack.getItem().getWeapon() != null) continue;
         var destination = destinations.get(stack.getItemId());
         if (destination != null) {
           transfers.add(new Transfer(section, inventory, slot, stack, destination));
