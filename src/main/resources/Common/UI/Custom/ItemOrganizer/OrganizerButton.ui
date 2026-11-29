@@ -11,7 +11,6 @@ $Common.@Panel {
       Pressed: (Background: (Color: #172230)),
       Sounds: $Common.@ButtonSounds
     );
-    TooltipText: "Organizador";
     TextTooltipStyle: $Common.@DefaultTextTooltipStyle;
 
     Group {

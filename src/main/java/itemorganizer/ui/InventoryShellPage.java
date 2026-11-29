@@ -165,6 +165,7 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
       commands.append("#PlayerPanelHost", "Inventory/PlayerPanel.ui");
       commands.append("#InventoryPanelHost", "Inventory/InventoryPanel.ui");
       commands.append("#OrganizerHost", "ItemOrganizer/OrganizerButton.ui");
+      commands.set("#ItemOrganizerButton.TooltipText", Message.translation("server.itemorganizer.organize"));
     } else if (pageChanged) {
       commands.clear("#ContentHost");
     }
@@ -560,7 +561,11 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
         }
       }
       case ORGANIZE -> {
-        if (inventoryPanels.canOrganize()) NearbyChestOrganizer.organize(activeContext);
+        if (!inventoryPanels.canOrganize()) return;
+        var context = activeContext;
+        store.getComponent(ref, Player.getComponentType()).getPageManager()
+            .setPage(ref, store, Page.None);
+        NearbyChestOrganizer.organize(context);
       }
       case "Content" -> {
         var contentEvent =
