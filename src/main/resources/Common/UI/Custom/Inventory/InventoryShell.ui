@@ -56,9 +56,3 @@ Group #InventoryShell {
     Group #OrganizerHost { Anchor: (Left: 0, Right: 0, Top: 180); }
   }
 }
-
-Group #ShellActions {
-  Visible: false;
-  TextButton #CloseButton {}
-  TextButton #RefreshButton {}
-}

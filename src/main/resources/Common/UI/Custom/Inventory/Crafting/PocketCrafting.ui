@@ -6,22 +6,6 @@ $G = "../InventoryGridStyle.ui";
 @SlotMemoryLockedItemIcon = PatchStyle(TexturePath: "Textures/SlotIconMemoryLocked.png");
 @SlotUnknownItemIcon = PatchStyle(TexturePath: "Textures/SlotIconUnknownRecipe.png");
 @RecipeGridStyle = ItemGridStyle(...$G.@InventoryGridStyle, SlotSpacing: 4, SlotSize: 72);
-@ButtonLabel = LabelStyle(FontSize: 17, TextColor: #bfcdd5, RenderBold: true, RenderUppercase: true, HorizontalAlignment: Center, ShrinkTextToFit: true, MinShrinkTextToFitFontSize: 12, VerticalAlignment: Center);
-@CraftStyle = TextButtonStyle(
-  Default: (Background: (TexturePath: "../../Common/Buttons/Primary.png", VerticalBorder: 12, HorizontalBorder: 80), LabelStyle: @ButtonLabel),
-  Hovered: (Background: (TexturePath: "../../Common/Buttons/Primary_Hovered.png", VerticalBorder: 12, HorizontalBorder: 80), LabelStyle: @ButtonLabel),
-  Pressed: (Background: (TexturePath: "../../Common/Buttons/Primary_Pressed.png", VerticalBorder: 12, HorizontalBorder: 80), LabelStyle: @ButtonLabel),
-  Disabled: (Background: (TexturePath: "../../Common/Buttons/Disabled.png", VerticalBorder: 12, HorizontalBorder: 80), LabelStyle: (...@ButtonLabel, TextColor: #797b7c)),
-  Sounds: $C.@ButtonSounds
-);
-@SmallCraftStyle = TextButtonStyle(
-  Default: (Background: (TexturePath: "../../Common/Buttons/Secondary.png", Border: 12), LabelStyle: (...@ButtonLabel, FontSize: 14, TextColor: #bdcbd3)),
-  Hovered: (Background: (TexturePath: "../../Common/Buttons/Secondary_Hovered.png", Border: 12), LabelStyle: (...@ButtonLabel, FontSize: 14, TextColor: #bdcbd3)),
-  Pressed: (Background: (TexturePath: "../../Common/Buttons/Secondary_Pressed.png", Border: 12), LabelStyle: (...@ButtonLabel, FontSize: 14, TextColor: #bdcbd3)),
-  Disabled: (Background: (TexturePath: "../../Common/Buttons/Disabled.png", Border: 12), LabelStyle: (...@ButtonLabel, FontSize: 14, TextColor: #797b7c)),
-  Sounds: $C.@ButtonSounds
-);
-
 Group #PocketCrafting {
   FlexWeight: 1;
   LayoutMode: Left;
@@ -75,7 +59,7 @@ Group #PocketCrafting {
                 ProgressBar #ProgressBar { BarTexturePath: "../../Common/ProgressBarFill.png"; EffectTexturePath: "../../Common/ProgressBarEffect.png"; EffectWidth: 53; EffectHeight: 30; EffectOffset: 38; }
               }
             }
-            TextButton #Craft1Button { Anchor: (Height: 44); Text: %client.inventory.crafting.button.craft1; Style: @CraftStyle; }
+            TextButton #Craft1Button { Anchor: (Height: 44); Text: %client.inventory.crafting.button.craft1; Style: $C.@DefaultTextButtonStyle; }
             Group {
               LayoutMode: Left;
               Anchor: (Top: 8, Height: 32);
@@ -84,7 +68,7 @@ Group #PocketCrafting {
                 Text: %client.inventory.crafting.button.craft10;
                 TooltipText: %client.inventory.crafting.button.craft10.tooltip;
                 TextTooltipStyle: $C.@DefaultTextTooltipStyle;
-                Style: @SmallCraftStyle;
+                Style: $C.@SmallSecondaryTextButtonStyle;
               }
               Group { Anchor: (Width: 5); }
               TextButton #CraftAllButton {
@@ -92,7 +76,7 @@ Group #PocketCrafting {
                 Text: %client.inventory.crafting.button.craftAll;
                 TooltipText: %client.inventory.crafting.button.craftAll.tooltip;
                 TextTooltipStyle: $C.@DefaultTextTooltipStyle;
-                Style: @SmallCraftStyle;
+                Style: $C.@SmallSecondaryTextButtonStyle;
               }
             }
           }

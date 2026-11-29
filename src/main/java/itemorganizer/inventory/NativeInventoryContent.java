@@ -1,7 +1,7 @@
 package itemorganizer.inventory;
 
 import com.hypixel.hytale.event.EventRegistration;
-import com.hypixel.hytale.protocol.PickupLocation;
+import com.hypixel.hytale.protocol.SmartMoveType;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -34,13 +34,6 @@ public final class NativeInventoryContent implements InventoryContent {
     private static final List<NativeInventorySection> PERSISTENT_SECTIONS = List.of(
             NativeInventorySection.STORAGE, NativeInventorySection.HOTBAR,
             NativeInventorySection.ARMOR, NativeInventorySection.UTILITY);
-    @FunctionalInterface
-    interface MoveRequest {
-        InventoryOperations.Result move(InventoryContext context, InventorySelection source,
-                                        NativeInventorySection targetSection, int targetSlot, int quantity,
-                                        ItemContainer sourceContainer, ItemContainer targetContainer);
-    }
-    private final MoveRequest moveRequest;
     private final Map<NativeInventorySection, ItemStack[]> displayed = new EnumMap<>(NativeInventorySection.class);
     private final Map<NativeInventorySection, String[]> displayedDescriptions = new EnumMap<>(NativeInventorySection.class);
     private final Map<NativeInventorySection, ItemContainer> displayedContainers = new EnumMap<>(NativeInventorySection.class);
@@ -81,16 +74,6 @@ public final class NativeInventoryContent implements InventoryContent {
     private final Set<SweepSlot> shiftSwept = new java.util.HashSet<>();
 
     private boolean rightDragSession;
-
-    public NativeInventoryContent() {
-        this((context, source, targetSection, targetSlot, quantity, sourceContainer, targetContainer) ->
-                InventoryOperations.move(context.ref(), context.store(), source, targetSection, targetSlot,
-                        quantity, sourceContainer, targetContainer));
-    }
-
-    NativeInventoryContent(MoveRequest moveRequest) {
-        this.moveRequest = java.util.Objects.requireNonNull(moveRequest);
-    }
 
     @Override
     public void build(InventoryContext context, UICommandBuilder commands,
@@ -374,19 +357,6 @@ public final class NativeInventoryContent implements InventoryContent {
             NativeInventorySection targetSection = NativeInventorySection.parse(event.payload());
             if (targetSection != null && event.slotIndex() != null) {
                 combineItemStacks(context, targetSection, event.slotIndex());
-            }
-            return;
-        }
-        if ("QuickMove".equals(event.action())) {
-            if (context == null || event.slotIndex() == null || event.payload() == null || event.payload().isBlank()) return;
-            NativeInventorySection sourceSection = null;
-            try {
-                sourceSection = NativeInventorySection.fromId(Integer.parseInt(event.payload().trim()));
-            } catch (NumberFormatException ignored) {
-                sourceSection = NativeInventorySection.parse(event.payload());
-            }
-            if (sourceSection != null && !InventoryOperations.locked(context.ref(), context.store())) {
-                quickMove(context, sourceSection, event.slotIndex());
             }
             return;
         }
@@ -675,8 +645,8 @@ public final class NativeInventoryContent implements InventoryContent {
                 return;
             }
             var beforeMove = InventorySelection.capture(source, displayedContainers.get(source), sourceSlot);
-            var result = moveRequest.move(context, expected, target, targetSlot, quantity,
-                    displayedContainers.get(source), displayedContainers.get(target));
+            var result = InventoryOperations.move(context.ref(), context.store(), expected, target, targetSlot,
+                    quantity, displayedContainers.get(target));
             if (result == InventoryOperations.Result.SUBMITTED && sourceKey != null && beforeMove != null) {
                 pendingRemovals.put(sourceKey, new PendingRemoval(beforeMove, quantity, System.nanoTime(), dragOrigin));
                 reconcileRemovals();
@@ -963,116 +933,26 @@ public final class NativeInventoryContent implements InventoryContent {
     }
 
     private void quickMove(InventoryContext context, NativeInventorySection section, Integer slot) {
-        if (context == null || section == null || slot == null) {
-            return;
-        }
-        ItemContainer sourceContainer = displayedContainers.get(section);
-        if (sourceContainer == null) {
-            sourceContainer = InventoryOperations.resolveContainer(context.ref(), context.store(), section);
-        }
-        if (sourceContainer == null || !InventoryOperations.validSlot(sourceContainer, slot)) {
-            return;
-        }
+        if (slot == null) return;
+        var moveType = displayedContainers.containsKey(NativeInventorySection.BACKPACK)
+                ? SmartMoveType.PutInHotbarOrBackpack : SmartMoveType.PutInHotbarOrWindow;
+        smartMove(context, section, slot, Integer.MAX_VALUE, moveType);
+    }
 
-        ItemStack sourceStack = sourceContainer.getItemStack(slot.shortValue());
-        if (ItemStack.isEmpty(sourceStack)) {
-            return;
-        }
+    public void smartMove(InventoryContext context, NativeInventorySection section, int slot,
+                          int quantity, SmartMoveType moveType) {
+        if (context == null || section == null || quantity <= 0 || moveType == null
+                || InventoryOperations.locked(context.ref(), context.store())) return;
+        var container = InventoryOperations.resolveContainer(context.ref(), context.store(), section);
+        if (!InventoryOperations.validSlot(container, slot) || container != displayedContainers.get(section)) return;
+        var stack = container.getItemStack((short) slot);
+        if (ItemStack.isEmpty(stack)) return;
 
-        ItemContainer storageContainer = displayedContainers.get(NativeInventorySection.STORAGE);
-        if (storageContainer == null) storageContainer = InventoryOperations.resolveContainer(context.ref(), context.store(), NativeInventorySection.STORAGE);
-        ItemContainer hotbarContainer = displayedContainers.get(NativeInventorySection.HOTBAR);
-        if (hotbarContainer == null) hotbarContainer = InventoryOperations.resolveContainer(context.ref(), context.store(), NativeInventorySection.HOTBAR);
-
-        if (section == NativeInventorySection.ARMOR || section == NativeInventorySection.UTILITY) {
-            if (storageContainer != null && hotbarContainer != null) {
-                sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer, hotbarContainer);
-            } else if (storageContainer != null) {
-                sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer);
-            } else if (hotbarContainer != null) {
-                sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), hotbarContainer);
-            }
-            releasedSources.add(section);
-            releasedSources.add(NativeInventorySection.STORAGE);
-            releasedSources.add(NativeInventorySection.HOTBAR);
-            context.requestRefresh();
-            return;
-        }
-
-        ItemContainer armorContainer = displayedContainers.get(NativeInventorySection.ARMOR);
-        if (armorContainer == null) armorContainer = InventoryOperations.resolveContainer(context.ref(), context.store(), NativeInventorySection.ARMOR);
-        if (armorContainer != null && sourceStack.getItem() != null) {
-            var itemArmor = sourceStack.getItem().getArmor();
-            if (itemArmor != null && itemArmor.getArmorSlot() != null) {
-                short armorSlot = (short) itemArmor.getArmorSlot().ordinal();
-                boolean slotEmpty = armorSlot >= 0 && armorSlot < armorContainer.getCapacity() && ItemStack.isEmpty(armorContainer.getItemStack(armorSlot));
-                if (slotEmpty) {
-                    var tx = sourceContainer.moveItemStackFromSlotToSlot(slot.shortValue(), sourceStack.getQuantity(), armorContainer, armorSlot);
-                    if (tx != null && tx.succeeded()) {
-                        releasedSources.add(section);
-                        releasedSources.add(NativeInventorySection.ARMOR);
-                        context.requestRefresh();
-                        return;
-                    }
-                }
-            }
-        }
-
-        ItemContainer bpContainer = displayedContainers.get(NativeInventorySection.BACKPACK);
-        boolean backpackOpen = bpContainer != null;
-        if (backpackOpen) {
-            if (section == NativeInventorySection.STORAGE || section == NativeInventorySection.HOTBAR) {
-                var tx = sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), bpContainer);
-                releasedSources.add(section);
-                releasedSources.add(NativeInventorySection.BACKPACK);
-                context.requestRefresh();
-                return;
-            } else if (section == NativeInventorySection.BACKPACK) {
-                if (storageContainer != null && hotbarContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer, hotbarContainer);
-                } else if (storageContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer);
-                } else if (hotbarContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), hotbarContainer);
-                }
-                releasedSources.add(NativeInventorySection.BACKPACK);
-                releasedSources.add(NativeInventorySection.STORAGE);
-                releasedSources.add(NativeInventorySection.HOTBAR);
-                context.requestRefresh();
-                return;
-            }
-        } else {
-            if (section == NativeInventorySection.STORAGE) {
-                if (hotbarContainer != null) {
-                    var tx = sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), hotbarContainer);
-                    releasedSources.add(NativeInventorySection.STORAGE);
-                    releasedSources.add(NativeInventorySection.HOTBAR);
-                    context.requestRefresh();
-                    return;
-                }
-            } else if (section == NativeInventorySection.HOTBAR) {
-                if (storageContainer != null) {
-                    var tx = sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer);
-                    releasedSources.add(NativeInventorySection.HOTBAR);
-                    releasedSources.add(NativeInventorySection.STORAGE);
-                    context.requestRefresh();
-                    return;
-                }
-            } else if (section == NativeInventorySection.BACKPACK) {
-                if (storageContainer != null && hotbarContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer, hotbarContainer);
-                } else if (storageContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), storageContainer);
-                } else if (hotbarContainer != null) {
-                    sourceContainer.moveItemStackFromSlot(slot.shortValue(), sourceStack.getQuantity(), hotbarContainer);
-                }
-                releasedSources.add(NativeInventorySection.BACKPACK);
-                releasedSources.add(NativeInventorySection.STORAGE);
-                releasedSources.add(NativeInventorySection.HOTBAR);
-                context.requestRefresh();
-                return;
-            }
-        }
+        var settings = context.store().getComponent(context.ref(), PlayerSettings.getComponentType());
+        InventoryUtils.smartMoveItem(context.ref(), section.id(), slot, Math.min(quantity, stack.getQuantity()),
+                moveType, settings == null ? PlayerSettings.defaults() : settings, context.store());
+        releasedSources.addAll(displayedContainers.keySet());
+        context.requestRefresh();
     }
 
     static boolean completesShiftSourceRelease(boolean shiftAtPress, Boolean shiftAtRelease,
@@ -1290,46 +1170,8 @@ public final class NativeInventoryContent implements InventoryContent {
         return stacks != null && index >= 0 && index < stacks.length ? stacks[index] : null;
     }
 
-    public void combineItemStacks(InventoryContext context, NativeInventorySection targetSection, int targetSlot) {
-        if (targetSection == null) return;
-        if (context != null && InventoryOperations.locked(context.ref(), context.store())) {
-            status = "status.locked";
-            return;
-        }
-        ItemContainer targetContainer = displayedContainers.get(targetSection);
-        if (targetContainer == null && context != null) {
-            targetContainer = InventoryOperations.resolveContainer(context.ref(), context.store(), targetSection);
-        }
-        if (targetContainer == null || !InventoryOperations.validSlot(targetContainer, targetSlot)) return;
-
-        ItemStack targetStack = targetContainer.getItemStack((short) targetSlot);
-        if (ItemStack.isEmpty(targetStack)) return;
-
-        if (context != null) {
-            try {
-                var everything = InventoryComponent.getCombined(context.store(), context.ref(), InventoryComponent.EVERYTHING);
-                if (everything != null) {
-                    everything.combineItemStacksIntoSlot(targetContainer, (short) targetSlot);
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        for (var entry : displayedContainers.entrySet()) {
-            ItemContainer other = entry.getValue();
-            if (other != null && other != targetContainer) {
-                other.combineItemStacksIntoSlot(targetContainer, (short) targetSlot);
-                releasedSources.add(entry.getKey());
-            }
-        }
-        targetContainer.combineItemStacksIntoSlot(targetContainer, (short) targetSlot);
-
-        releasedSources.add(targetSection);
-        releasedSources.add(NativeInventorySection.STORAGE);
-        releasedSources.add(NativeInventorySection.HOTBAR);
-        if (displayedContainers.containsKey(NativeInventorySection.BACKPACK)) {
-            releasedSources.add(NativeInventorySection.BACKPACK);
-        }
-
+    private void combineItemStacks(InventoryContext context, NativeInventorySection targetSection, int targetSlot) {
+        smartMove(context, targetSection, targetSlot, Integer.MAX_VALUE, SmartMoveType.EquipOrMergeStack);
         selection = null;
         dragOrigin = null;
         shiftSourceGesture = false;
@@ -1337,7 +1179,6 @@ public final class NativeInventoryContent implements InventoryContent {
         hoveredSelection = null;
         dropButtonSelection = null;
         status = "";
-        if (context != null) context.requestRefresh();
     }
 
     @Override

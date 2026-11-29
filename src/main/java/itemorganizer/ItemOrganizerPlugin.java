@@ -12,8 +12,6 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import itemorganizer.internal.ExtraEquipment;
-import itemorganizer.inventory.ExtraEquipmentDeathSystem;
 import itemorganizer.inventory.InventoryOperations;
 import itemorganizer.packet.InventoryPacketBridge;
 import itemorganizer.ui.InventoryShellPage;
@@ -33,10 +31,6 @@ public final class ItemOrganizerPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
-        ExtraEquipment.TYPE = getEntityStoreRegistry().registerComponent(
-                ExtraEquipment.class, "CustomInventory_ExtraEquipment", ExtraEquipment.CODEC);
-        getEntityStoreRegistry().registerSystem(new ExtraEquipmentDeathSystem());
-
         running = true;
         getEventRegistry().registerGlobal(PlayerReadyEvent.class, this::onPlayerReady);
         getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, event -> {

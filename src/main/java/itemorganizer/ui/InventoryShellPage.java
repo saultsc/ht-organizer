@@ -161,12 +161,10 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
                     new InventoryEventBindings(events, "#PlayerPanelHost", PLAYER_PANEL, pageInstanceId), "#PlayerPanelHost");
             inventoryPanels.build(activeContext, commands,
                     new InventoryEventBindings(events, "#InventoryShell", INVENTORY_PANELS, pageInstanceId), "#InventoryShell");
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#CloseButton", persistentCoreEvent("Close"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#NavigationInventoryButton", persistentCoreEvent("Close"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#InventoryBackButton", persistentCoreEvent("Close"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#NavigationMapButton", persistentCoreEvent("Map"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#NavigationChaptersButton", persistentCoreEvent("Chapters"));
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#RefreshButton", persistentCoreEvent("Refresh"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#ItemOrganizerButton", persistentCoreEvent(ORGANIZE), false);
         } else {
             inventoryPanels.refresh(activeContext, commands, "#InventoryShell");
@@ -321,7 +319,6 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
         commands.set(selector + " #IconInactive.Visible", !selected);
         commands.set(selector + " #IconActive.Visible", selected);
         commands.set(selector + ".Style", Value.ref("Inventory/NavigationButton.ui", selected ? "ActiveStyle" : "DefaultStyle"));
-        commands.set(selector + " #ActiveBackground.Visible", false);
         commands.set(selector + " #Lock.Visible", locked);
         commands.set(selector + " #Alert.Visible", locked && MEMORIES_PAGE.equals(id));
     }
@@ -390,7 +387,6 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
                 }
             }
             case "Chapters" -> store.getComponent(ref, Player.getComponentType()).getPageManager().setPage(ref, store, Page.Chapters);
-            case "Refresh" -> requestRefresh();
             case "CraftingHeader", "BackpackHeader" -> {
                 if (!Objects.equals(pageId, renderedPageId)) return;
                 if (("CraftingHeader".equals(event.action) && activeContent instanceof PocketCraftingContent)
@@ -500,9 +496,8 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
 
     public void smartMoveItem(Ref<EntityStore> ref, Store<EntityStore> store, SmartMoveItemStack packet) {
         if (dismissed || !isActive(ref, store) || !remainInAdventure(ref, store) || packet == null) return;
-        inventoryPanels.handleEvent(activeContext, new InventoryContentEvent("QuickMove",
-                Integer.toString(packet.fromSectionId), packet.fromSlotId));
-        requestRefresh();
+        inventoryPanels.smartMove(activeContext, NativeInventorySection.fromId(packet.fromSectionId),
+                packet.fromSlotId, packet.quantity, packet.moveType);
     }
 
     private void sendPresentationUpdate(Ref<EntityStore> ref, Store<EntityStore> store, UICommandBuilder commands) {

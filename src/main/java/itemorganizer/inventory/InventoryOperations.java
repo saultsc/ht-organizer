@@ -23,68 +23,29 @@ public final class InventoryOperations {
     public static ItemContainer resolveContainer(Ref<EntityStore> ref, Store<EntityStore> store,
                                                 NativeInventorySection section) {
         if (ref == null || !ref.isValid() || store == null || section == null) return null;
-        try {
-            return InventoryUtils.getSectionById(ref, section.id(), store);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        return InventoryUtils.getSectionById(ref, section.id(), store);
     }
 
     public static boolean locked(Ref<EntityStore> ref, Store<EntityStore> store) {
         if (ref == null || !ref.isValid() || store == null) return true;
-        try {
-            var module = com.hypixel.hytale.server.core.modules.entity.EntityModule.get();
-            if (module == null) return false;
-            var type = module.getPreventInventoryAccessComponentType();
-            return type != null && store.getArchetype(ref).contains(type);
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return store.getArchetype(ref).contains(PreventInventoryAccess.getComponentType());
     }
 
     public static boolean validSlot(ItemContainer container, int slot) {
         return container != null && slot >= 0 && slot < container.getCapacity();
     }
 
-    public static Result validate(InventorySelection selection, ItemContainer currentSource,
-                                  ItemContainer target, int targetSlot, int quantity, boolean locked) {
-        if (locked) return Result.LOCKED;
-        if (selection == null || !validSlot(currentSource, selection.slot())) return Result.INVALID_SOURCE;
-        var currentStack = currentSource.getItemStack((short) selection.slot());
-        if (currentSource != selection.container()
-                || (!selection.matches(currentStack) && !selection.canTakeFrom(currentStack, quantity))) {
-            return Result.STALE_SELECTION;
-        }
-        if (!validSlot(target, targetSlot)) return Result.INVALID_TARGET;
-        if (quantity <= 0 || quantity > selection.quantity()) return Result.INVALID_QUANTITY;
-        if (currentSource == target && selection.slot() == targetSlot) return Result.SAME_SLOT;
-        return Result.SUBMITTED;
-    }
-
-    public static Result move(Ref<EntityStore> ref, Store<EntityStore> store,
-                              InventorySelection selection, NativeInventorySection targetSection, int targetSlot) {
-        return move(ref, store, selection, targetSection, targetSlot, selection == null ? 0 : selection.quantity());
-    }
-
-    public static Result move(Ref<EntityStore> ref, Store<EntityStore> store,
-                              InventorySelection selection, NativeInventorySection targetSection, int targetSlot,
-                              int quantity) {
-        return move(ref, store, selection, targetSection, targetSlot, quantity, null, null);
-    }
-
-    public static Result move(Ref<EntityStore> ref, Store<EntityStore> store,
-                              InventorySelection selection, NativeInventorySection targetSection, int targetSlot,
-                              int quantity, ItemContainer sourceOverride, ItemContainer targetOverride) {
+    static Result move(Ref<EntityStore> ref, Store<EntityStore> store,
+                       InventorySelection selection, NativeInventorySection targetSection, int targetSlot,
+                       int quantity, ItemContainer displayedTarget) {
         if (locked(ref, store)) return Result.LOCKED;
-        if (targetSection == null) return Result.INVALID_TARGET;
-        ItemContainer source = sourceOverride != null ? sourceOverride
-                : selection == null ? null : resolveContainer(ref, store, selection.section());
-        if (source == null && selection != null) source = selection.container();
-        ItemContainer target = targetOverride != null ? targetOverride
-                : resolveContainer(ref, store, targetSection);
-        if (target == null && selection != null && selection.section() == targetSection) target = selection.container();
-        Result result = validate(selection, source, target, targetSlot, quantity, false);
+        if (selection == null) return Result.INVALID_SOURCE;
+        var source = resolveContainer(ref, store, selection.section());
+        var result = validateSource(selection, source, quantity);
         if (result != Result.SUBMITTED) return result;
+        var target = resolveContainer(ref, store, targetSection);
+        if (target != displayedTarget || !validSlot(target, targetSlot)) return Result.INVALID_TARGET;
+        if (source == target && selection.slot() == targetSlot) return Result.SAME_SLOT;
 
         InventoryUtils.moveItem(ref, selection.section().id(), selection.slot(), quantity,
                 targetSection.id(), targetSlot, store);

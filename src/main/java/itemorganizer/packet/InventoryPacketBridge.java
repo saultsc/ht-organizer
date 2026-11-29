@@ -13,15 +13,14 @@ import com.hypixel.hytale.protocol.packets.inventory.SmartMoveItemStack;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
+import com.hypixel.hytale.server.core.io.adapter.PlayerPacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
-import com.hypixel.hytale.server.core.io.handlers.game.GamePacketHandler;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import itemorganizer.inventory.InventoryOperations;
 import itemorganizer.ui.InventoryShellPage;
 
 import java.util.Objects;
-import java.util.function.BiPredicate;
 
 public final class InventoryPacketBridge implements AutoCloseable {
     @FunctionalInterface
@@ -32,7 +31,6 @@ public final class InventoryPacketBridge implements AutoCloseable {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private final InventoryOpener opener;
     private final InventoryPacketRouter<PlayerRef> router;
-    private final BiPredicate<PlayerRef, Packet> packetRoute = this::route;
     private PacketFilter inboundRegistration;
     private PacketFilter outboundRegistration;
     private volatile boolean registered;
@@ -117,16 +115,7 @@ public final class InventoryPacketBridge implements AutoCloseable {
         registered = true;
         outboundRegistration = PacketAdapters.registerOutbound((PlayerPacketWatcher) router::observeServerPacket);
 
-        InventoryPacketHooks.install(packetRoute);
-
-        inboundRegistration = (handler, packet) -> InventoryPacketHooks.isHookedPacket(packet)
-                && handler instanceof GamePacketHandler game && !InventoryPacketHooks.isHooked(game)
-                && route(game.getPlayerRef(), packet);
-        PacketAdapters.registerInbound(inboundRegistration);
-    }
-
-    public boolean usesTransportHooks(PlayerRef playerRef) {
-        return InventoryPacketHooks.isHooked(playerRef.getPacketHandler());
+        inboundRegistration = PacketAdapters.registerInbound((PlayerPacketFilter) this::route);
     }
 
     private boolean route(PlayerRef playerRef, Packet packet) {
@@ -138,7 +127,6 @@ public final class InventoryPacketBridge implements AutoCloseable {
         if (closed) return;
         registered = false;
         closed = true;
-        InventoryPacketHooks.uninstall(packetRoute);
         router.close();
         try {
             if (inboundRegistration != null) {

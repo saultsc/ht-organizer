@@ -7,7 +7,6 @@ Group {
   Button #EntryButton {
     TextTooltipStyle: $C.@DefaultTextTooltipStyle;
     Style: @DefaultStyle;
-    Group #ActiveBackground { Anchor: (Full: 0); Background: "Textures/CharacterPanelButtonActive.png"; Visible: false; HitTestVisible: false; }
     Group #IconInactive { Anchor: (Width: 48, Height: 48); HitTestVisible: false; }
     Group #IconActive {
       Anchor: (Width: 48, Height: 48); Visible: false; HitTestVisible: false;
