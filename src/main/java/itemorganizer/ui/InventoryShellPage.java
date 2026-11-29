@@ -35,6 +35,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import itemorganizer.internal.*;
 import itemorganizer.inventory.NativeInventoryContent;
 import itemorganizer.inventory.NativeInventorySection;
+import itemorganizer.inventory.NearbyChestOrganizer;
 import itemorganizer.inventory.InventoryOperations;
 import itemorganizer.inventory.PocketCraftingContent;
 import itemorganizer.inventory.CollectedMemoriesContent;
@@ -558,7 +559,9 @@ public final class InventoryShellPage extends InteractiveCustomUIPage<InventoryS
           requestRefresh();
         }
       }
-      case ORGANIZE -> playerRef.sendMessage(Message.raw("Organizador: pulsación recibida."));
+      case ORGANIZE -> {
+        if (inventoryPanels.canOrganize()) NearbyChestOrganizer.organize(activeContext);
+      }
       case "Content" -> {
         var contentEvent =
             new InventoryContentEvent(

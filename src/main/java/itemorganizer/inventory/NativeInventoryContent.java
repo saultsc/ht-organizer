@@ -114,6 +114,11 @@ public final class NativeInventoryContent implements InventoryContent {
     return !releasedSources.isEmpty();
   }
 
+  public boolean canOrganize() {
+    reconcileRemovals();
+    return dragOrigin == null && pendingRemovals.isEmpty();
+  }
+
   private void render(
       InventoryContext context,
       UICommandBuilder commands,
